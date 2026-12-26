@@ -13,7 +13,7 @@ namespace Vostok.Clusterclient.Core.Model
     /// <para>Every <see cref="Headers"/> object is effectively immutable. Any modifications made via <see cref="Set"/> method produce a new object.</para>
     /// </summary>
     [PublicAPI]
-    public class Headers : IEnumerable<Header>
+    public partial class Headers : IEnumerable<Header>
     {
         /// <summary>
         /// Represents an empty <see cref="Headers"/> object. Useful to start building headers from scratch.
@@ -27,6 +27,14 @@ namespace Vostok.Clusterclient.Core.Model
             : this(new ImmutableArrayDictionary<string, string>(capacity, StringComparer.OrdinalIgnoreCase))
         {
         }
+
+        /// <summary>
+        /// Creates a mutable builder initialized with these headers. Building or modifying
+        /// the builder does not change this instance or previously built snapshots.
+        /// The builder is not thread-safe.
+        /// </summary>
+        [Pure, NotNull]
+        public Builder ToBuilder() => new Builder(this);
 
         private Headers(ImmutableArrayDictionary<string, string> headers)
         {

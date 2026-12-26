@@ -20,13 +20,19 @@ namespace Vostok.Clusterclient.Core.Modules
 
         public Task<ClusterResult> ExecuteAsync(IRequestContext context, Func<IRequestContext, Task<ClusterResult>> next)
         {
+            var request = context.Request;
+            var headers = request.Headers;
+
             var priority = context.Parameters.Priority;
             if (priority.HasValue)
-                context.Request = context.Request.WithHeader(priorityHeader, priority.Value);
+                headers = (headers ?? Headers.Empty).Set(priorityHeader, priority.Value);
 
             var applicationName = context.ClientApplicationName;
-            if (!string.IsNullOrEmpty(applicationName) && context.Request.Headers?[identityHeader] == null)
-                context.Request = context.Request.WithHeader(identityHeader, applicationName);
+            if (!string.IsNullOrEmpty(applicationName) && headers?[identityHeader] == null)
+                headers = (headers ?? Headers.Empty).Set(identityHeader, applicationName);
+
+            if (!ReferenceEquals(headers, request.Headers))
+                context.Request = request.WithHeaders(headers);
 
             return next(context);
         }
