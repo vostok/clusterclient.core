@@ -69,6 +69,18 @@ namespace Vostok.Clusterclient.Core.Tests.Modules
             context.Request.Headers?[identityHeader].Should().Be(clientName);
         }
 
+        [Test]
+        public void Should_check_identity_after_priority_when_header_names_differ_only_in_case()
+        {
+            module = new AuxiliaryHeadersModule("X-Metadata", "x-metadata");
+            context.Parameters = context.Parameters.WithPriority(RequestPriority.Ordinary);
+
+            Execute();
+
+            context.Request.Headers.Count.Should().Be(1);
+            context.Request.Headers["x-metadata"].Should().Be(RequestPriority.Ordinary.ToString());
+        }
+
         private void Execute()
         {
             var taskSource = new TaskCompletionSource<ClusterResult>();

@@ -11,3 +11,11 @@ Vostok.Clusterclient.Core.Modules.AdaptiveThrottlingOptions.AdaptiveThrottlingOp
 Vostok.Clusterclient.Core.Modules.AdaptiveThrottlingOptions.GranularToGlobalStatisticsRatioAnomalyThreshold.get -> double
 Vostok.Clusterclient.Core.Modules.AdaptiveThrottlingOptions.TrackGlobalStatistics.get -> bool
 Vostok.Clusterclient.Core.Modules.AdaptiveThrottlingOptions.TrackGranularStatistics.get -> bool
+Vostok.Clusterclient.Core.Model.Headers.ToBuilder() -> Vostok.Clusterclient.Core.Model.Headers.Builder
+Vostok.Clusterclient.Core.Model.Headers.Builder
+Vostok.Clusterclient.Core.Model.Headers.Builder.Builder(int capacity = 0) -> void
+Vostok.Clusterclient.Core.Model.Headers.Builder.Count.get -> int
+Vostok.Clusterclient.Core.Model.Headers.Builder.this[string name].get -> string
+Vostok.Clusterclient.Core.Model.Headers.Builder.Set(string name, string value) -> Vostok.Clusterclient.Core.Model.Headers.Builder
+Vostok.Clusterclient.Core.Model.Headers.Builder.Set<T>(string name, T value) -> Vostok.Clusterclient.Core.Model.Headers.Builder
+Vostok.Clusterclient.Core.Model.Headers.Builder.Build() -> Vostok.Clusterclient.Core.Model.Headers

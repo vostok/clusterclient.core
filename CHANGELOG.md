@@ -1,3 +1,7 @@
+## 0.1.61 (29-12-2026):
+
+Added Headers.Builder to build headers without excess immutable object allocations. 
+
 ## 0.1.60 (20-10-2025):
 
 Added trailing headers to Response model, as well as a transport capability of relaying them.
