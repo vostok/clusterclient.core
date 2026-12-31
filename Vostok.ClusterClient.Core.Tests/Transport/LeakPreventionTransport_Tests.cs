@@ -64,6 +64,42 @@ namespace Vostok.Clusterclient.Core.Tests.Transport
         }
 
         [Test]
+        public void Should_keep_replaced_streams_alive_until_the_transformed_result_is_disposed()
+        {
+            var original = Send(response1);
+            var attempt = new ReplicaResult(new Uri("http://replica"), original, ResponseVerdict.Accept, TimeSpan.Zero);
+            var result = new ClusterResult(ClusterResultStatus.Success, new[] {attempt}, original, Request.Get(""));
+
+            var transformed = result.WithSelectedResponse(response2).WithSelectedResponse(response3);
+            leakTransport.CompleteRequest(transformed);
+
+            response1.Stream.DidNotReceive().Dispose();
+            response2.Stream.DidNotReceive().Dispose();
+            response3.Stream.DidNotReceive().Dispose();
+
+            transformed.Dispose();
+            response1.Stream.Received(1).Dispose();
+            response2.Stream.Received(1).Dispose();
+            response3.Stream.Received(1).Dispose();
+        }
+
+        [Test]
+        public void Should_dispose_a_reused_stream_once_after_switching_back_to_it()
+        {
+            var original = Send(response1);
+            var attempt = new ReplicaResult(new Uri("http://replica"), original, ResponseVerdict.Accept, TimeSpan.Zero);
+            var result = new ClusterResult(ClusterResultStatus.Success, new[] {attempt}, original, Request.Get(""));
+            var withHeader = result.WithSelectedResponse(original.WithHeader("a", "b"));
+            var transformed = withHeader.WithSelectedResponse(response2).WithSelectedResponse(original);
+
+            leakTransport.CompleteRequest(transformed);
+            original.Stream.DidNotReceive().Dispose();
+            transformed.Dispose();
+            original.Stream.Received(1).Dispose();
+            response2.Stream.Received(1).Dispose();
+        }
+
+        [Test]
         public void CompleteRequest_should_not_fail_if_no_requests_were_sent()
         {
             Complete(response1);

@@ -80,6 +80,9 @@ namespace Vostok.Clusterclient.Core.Transport
 
             if (resultResponse.HasStream)
                 yield return resultResponse.Stream;
+
+            foreach (var stream in result.RetainedStreams)
+                yield return stream;
         }
     }
 }
