@@ -19,3 +19,5 @@ Vostok.Clusterclient.Core.Model.Headers.Builder.this[string name].get -> string
 Vostok.Clusterclient.Core.Model.Headers.Builder.Set(string name, string value) -> Vostok.Clusterclient.Core.Model.Headers.Builder
 Vostok.Clusterclient.Core.Model.Headers.Builder.Set<T>(string name, T value) -> Vostok.Clusterclient.Core.Model.Headers.Builder
 Vostok.Clusterclient.Core.Model.Headers.Builder.Build() -> Vostok.Clusterclient.Core.Model.Headers
+Vostok.Clusterclient.Core.Model.ClusterResultExtensions
+static Vostok.Clusterclient.Core.Model.ClusterResultExtensions.WithSelectedResponse(this Vostok.Clusterclient.Core.Model.ClusterResult result, Vostok.Clusterclient.Core.Model.Response response) -> Vostok.Clusterclient.Core.Model.ClusterResult

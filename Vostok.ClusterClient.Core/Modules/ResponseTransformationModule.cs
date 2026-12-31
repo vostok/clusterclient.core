@@ -29,10 +29,7 @@ namespace Vostok.Clusterclient.Core.Modules
             foreach (var transform in transforms)
                 response = transform.Transform(response);
 
-            if (!ReferenceEquals(response, result.Response))
-                result = new ClusterResult(result.Status, result.ReplicaResults, response, result.Request);
-
-            return result;
+            return result.WithSelectedResponse(response);
         }
     }
 }

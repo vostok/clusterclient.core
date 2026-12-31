@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using JetBrains.Annotations;
 
@@ -13,6 +14,7 @@ namespace Vostok.Clusterclient.Core.Model
     public class ClusterResult : IDisposable
     {
         private readonly Response selectedResponse;
+        private readonly int transformedReplicaIndex = -1;
 
         /// <param name="status">Result status.</param>
         /// <param name="replicaResults">The results of replica requests made during request execution.</param>
@@ -31,6 +33,31 @@ namespace Vostok.Clusterclient.Core.Model
             Request = request;
             ReplicaResults = replicaResults;
         }
+
+        internal ClusterResult(ClusterResult source, Response response)
+            : this(source.Status, source.ReplicaResults, response, source.Request)
+        {
+            RetainedStreams = source.RetainedStreams;
+            if (source.selectedResponse == null || response == null)
+                return;
+
+            transformedReplicaIndex = source.FindSelectedReplicaIndex();
+            if (transformedReplicaIndex < 0)
+                return;
+
+            var results = source.ReplicaResults.ToArray();
+            var original = results[transformedReplicaIndex];
+            results[transformedReplicaIndex] = new ReplicaResult(original.Replica, response, original.Verdict, original.Time);
+            ReplicaResults = results;
+
+            // A new stream may wrap the old one. Keep the latter alive until the caller disposes the result.
+            if (response.HasStream && RetainedStreams.Length > 0)
+                RetainedStreams = RetainedStreams.Where(stream => !ReferenceEquals(stream, response.Stream)).ToArray();
+            if (original.Response.HasStream && !ReferenceEquals(original.Response.Stream, response.Stream))
+                RetainedStreams = new[] {original.Response.Stream}.Concat(RetainedStreams).ToArray();
+        }
+
+        internal Stream[] RetainedStreams { get; } = Array.Empty<Stream>();
 
         /// <summary>
         /// Returns result status. <see cref="ClusterResultStatus.Success"/> value indicates that everything's good.
@@ -82,7 +109,11 @@ namespace Vostok.Clusterclient.Core.Model
             selectedResponse?.Dispose();
 
             foreach (var replicaResult in ReplicaResults)
-                replicaResult.Response.Dispose();
+                if (!ReferenceEquals(replicaResult.Response, selectedResponse))
+                    replicaResult.Response.Dispose();
+
+            foreach (var stream in RetainedStreams)
+                stream.Dispose();
         }
 
         internal static ClusterResult TimeExpired(Request request)
@@ -136,17 +167,31 @@ namespace Vostok.Clusterclient.Core.Model
             }
         }
 
+        private int FindSelectedReplicaIndex()
+        {
+            var response = Response;
+            // A transform can return a cached response also used by an earlier attempt.
+            if (transformedReplicaIndex >= 0 && transformedReplicaIndex < ReplicaResults.Count &&
+                ReferenceEquals(ReplicaResults[transformedReplicaIndex].Response, response))
+                return transformedReplicaIndex;
+
+            for (var i = 0; i < ReplicaResults.Count; i++)
+                if (ReferenceEquals(ReplicaResults[i].Response, response))
+                    return i;
+
+            return -1;
+        }
+
         private Uri GetFinalReplica()
         {
             if (ReplicaResults.Count == 0)
                 return null;
 
+            var index = FindSelectedReplicaIndex();
+            if (index >= 0)
+                return ReplicaResults[index].Replica;
+
             var finalResponse = Response;
-
-            var exactlyMatching = ReplicaResults.FirstOrDefault(r => ReferenceEquals(r.Response, finalResponse))?.Replica;
-            if (exactlyMatching != null)
-                return exactlyMatching;
-
             var matchingByResponseCode = ReplicaResults.Where(r => r.Response.Code == finalResponse.Code);
             if (matchingByResponseCode.Count() != 1)
                 return null;
